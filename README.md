@@ -42,7 +42,7 @@ Fusing touch and vision over time cuts the position error by more than half comp
 | Touch and vision, GRU | 5.75 ± 0.15 mm |
 | Touch only, ResNet-18 | 11.75 ± 0.15 mm |
 
-The next step named in the thesis is a test on the real arm.
+All the numbers on this page come from simulation. The thesis names a test on the real arm as the next step, and the work was then moved to a real Franka Emika FR3 arm during the internship.
 
 ## Repository structure
 
