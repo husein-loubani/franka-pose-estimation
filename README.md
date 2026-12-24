@@ -34,15 +34,15 @@ Most methods estimate the position of an object from images. During manipulation
 
 ## Results
 
-Pose error on random objects in simulation, from the defense slides:
+Fusing touch and vision over time cuts the position error by more than half compared with touch alone. These are the results on random objects in simulation, from the defense slides:
 
 | Model | Pose error |
 |---|---|
-| **LSTM** | **5.35 ± 1.2 mm** |
-| GRU | 5.75 ± 0.15 mm |
-| ResNet-18, touch only | 11.75 ± 0.15 mm |
+| **Touch and vision, LSTM** | **5.35 ± 1.2 mm** |
+| Touch and vision, GRU | 5.75 ± 0.15 mm |
+| Touch only, ResNet-18 | 11.75 ± 0.15 mm |
 
-The recurrent models cut the error by about half. The next step named in the thesis is a test on the real arm.
+The next step named in the thesis is a test on the real arm.
 
 ## Repository structure
 
@@ -90,6 +90,7 @@ python draw.py
 ## Credits
 
 - `train.py` and `draw.py` come from the grasp stability experiment of [TACTO](https://github.com/facebookresearch/tacto) (Facebook Research, MIT license). `robot.py` and `obj_pose_data_collection.py` extend its code to the FR3 arm, object masks, object poses and full grasp sequences.
+- The architecture of the recurrent models follows C. Taglione (2023), as cited in the slides.
 - The FR3 description comes from the Franka Emika ROS packages.
 - The work was done at the University of Burgundy with access to the RoboFab platform. I thank Prof. Carlos Mateo and my colleagues for their support.
 
