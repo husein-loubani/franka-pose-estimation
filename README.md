@@ -1,140 +1,98 @@
-# 🤖 Visuo-Tactile Perception for Grasp Stability Estimation
+# TactileGrasp: Slip Detection with Vision and Touch
 
-This repository contains the official implementation of the experiments and methodology developed in my Master's Thesis:
+Code from my MSc thesis, *Visuo-Tactile Perception of Object Slippage in In-Hand Manipulation Tasks*. A simulated Franka Emika FR3 arm picks up an object while a camera and two tactile sensors on the fingertips record every step. The question is what touch adds when the gripper hides the object from the camera.
 
-📘 **Thesis Title**: *Visuo-Tactile Perception of Object Slippage in In-Hand Manipulation Tasks*  
-👨‍🎓 **Author**: Hussein Loubani  
-🏛️ **Institution**: Université Bourgogne Franche-Comté – EIPHI Graduate School  
-📅 **Defense Date**: 2023  
-🔬 **Supervisor**: Prof. Carlos Mateo  
-🤖 **Platforms**: Franka Emika FR3, Sawyer Robot, PyBullet Simulator
+| | |
+|---|---|
+| Author | Hussein Loubani |
+| Degree | MSc in Computer Vision and Robotics, University of Burgundy, 2023 |
+| Laboratory | ImViA (ViBot), Le Creusot |
+| Supervisor | Prof. Carlos Mateo |
+| Simulation | PyBullet with TACTO for the tactile sensors |
+| Robots | Franka Emika FR3, with the Sawyer model included |
 
----
-
-## 🎯 Abstract
-
-In-hand object manipulation is a complex task requiring real-time feedback from both vision and touch. Visual data alone often fails to capture key contact dynamics, especially in the presence of occlusion. This thesis addresses this limitation by proposing a **visuo-tactile fusion system** for **slippage detection and grasp stability estimation**.
-
-The system integrates high-resolution camera input with tactile sensors embedded in a robotic gripper. We propose a deep neural network architecture combining **Convolutional Neural Networks (CNN)** for visual features and **Recurrent Neural Networks (RNN)**, specifically **GRUs or LSTMs**, to learn temporal dynamics from tactile sequences.
+Read more in the [thesis (PDF)](https://drive.google.com/file/d/1h1Y3Q_jqvrntvjmY15lEgwCcJQauIc4q/view) and the [defense slides](https://drive.google.com/file/d/1SK8LHNccpnAiSW347AObS7zJ05AEb9ur/view?usp=sharing).
 
 ---
 
-## 🧪 Research Objectives
+## Why vision and touch
 
-1. Develop a real-time data acquisition pipeline for vision and tactile inputs.
-2. Create a labeled dataset reflecting various grasp configurations and slippage scenarios.
-3. Train and evaluate deep learning models to classify grasp success/failure.
-4. Compare the effectiveness of individual modalities (vision, tactile) and their fusion.
-5. Validate the system in both **real** and **simulated** environments using **Franka Emika** and **Sawyer** platforms.
+Most methods estimate the position of an object from images. During manipulation the fingers cover the object, so the camera sees part of it or nothing at all. In the frames evaluated for the thesis, the object was fully visible in 24.3%, partially visible in 43.5% and not visible in 32.2%. Tactile sensors keep measuring the contact when the camera can't see it, and that contact also carries the first signs of slip.
 
----
+## What the project does
 
-## 🔧 Dependencies
+1. Builds a complete FR3 model with its gripper and two tactile sensors for PyBullet.
+2. Runs pick-and-place in simulation with random object positions, robot positions and grip forces.
+3. Records synchronized color, depth and mask images, tactile images from both fingers, contact forces, object pose and gripper pose.
+4. Labels each grasp as success or failure from the height the object reaches.
+5. Trains networks on vision, touch and both together.
 
-Install the core dependencies:
+## Models
+
+- The thesis estimates the object pose over time with ResNet-18 encoders followed by LSTM or GRU layers, so the network can use earlier frames when the object is hidden.
+- `train.py` in this repository is the grasp stability baseline from TACTO: one ResNet-18 per input, joined before three fully connected layers that predict a stable or unstable grasp. The recurrent models of the thesis are not in this repository.
+
+## Results
+
+Pose error on random objects in simulation, from the defense slides:
+
+| Model | Pose error |
+|---|---|
+| **LSTM** | **5.35 ± 1.2 mm** |
+| GRU | 5.75 ± 0.15 mm |
+| ResNet-18, touch only | 11.75 ± 0.15 mm |
+
+The recurrent models cut the error by about half. The next step named in the thesis is a test on the real arm.
+
+## Repository structure
+
+| File or folder | Content |
+|---|---|
+| `obj_pose_data_collection.py` | Runs the pick-and-place simulation and saves all sensor data |
+| `robot.py` | Controls the FR3 arm and its gripper |
+| `train.py` | Trains the grasp stability network with 5-fold cross-validation |
+| `draw.py` | Plots accuracy by input and by number of samples |
+| `config.yaml` | Simulation settings: display, device and number of grasps |
+| `setup/` | Robot descriptions and meshes for the FR3, the Sawyer and the WSG50 gripper |
+
+## How to run
 
 ```bash
-pip install scipyplot deepdish torch torchvision
+git clone https://github.com/husein-loubani/franka-pose-estimation.git
+cd franka-pose-estimation
+pip install numpy scipy matplotlib opencv-python pyyaml pybullet deepdish torch torchvision scipyplot
 ```
 
-You may also need:
+Install [TACTO](https://github.com/facebookresearch/tacto) and pybulletX by following the TACTO instructions.
+
+Before the first run:
+
+- Set the paths to `config.yaml` and `fr3.urdf` in `obj_pose_data_collection.py`, which point to the machine used for the thesis.
+- Add an object to `setup/objects/`. The script loads the YCB banana, which is not included here.
+
+Collect data:
 
 ```bash
-pip install numpy matplotlib pybullet
+python obj_pose_data_collection.py
 ```
 
----
+Each grasp is saved as a sequence of HDF5 files in `data/pose_estimation/`.
 
-## 📁 Repository Structure
-
-| File / Folder | Description |
-|---------------|-------------|
-| `grasp_data_collection.py` | Captures synchronized visual and tactile data during grasp experiments. Labels each grasp as success or failure. |
-| `robot.py` | Provides interfaces to control the Franka and Sawyer robotic arms. |
-| `train.py` | Trains the visuo-tactile neural network on collected datasets. |
-| `draw.py` | Visualizes test accuracy across different modalities and dataset sizes. |
-| `config.yaml` | Configuration file for tuning experiments. |
-| `setup/` | Contains robot URDFs, mesh files, and kinematic configs used in both simulation and real-world deployment. |
-| `.vscode/` | Workspace setup for ease of use in VSCode. |
-
-> Note: All collected data is saved in `./data/` and model logs in `./logs/`.
-
----
-
-## 🧠 Model Architecture
-
-- **Visual Encoder**: ResNet-18 (pretrained on ImageNet)
-- **Tactile Encoder**: GRU / LSTM for sequence modeling of tactile signals
-- **Fusion Strategy**: Late fusion of embeddings before classification
-- **Output**: Binary classification (Stable / Unstable Grasp)
-
----
-
-## 🚀 Usage Instructions
-
-### Step 1: Data Collection
-
-Each `.h5` file stores 100 samples containing RGB images, tactile frames, and binary labels:
-
-```bash
-python grasp_data_collection.py
-```
-
-### Step 2: Train the Model
-
-Train the model using `N x 100` samples (e.g., 10 datasets = 1000 samples):
+Train and plot:
 
 ```bash
 python train.py -N 10
-```
-
-Training results and logs will be saved under `./logs/`.
-
-### Step 3: Visualize Results
-
-Plot accuracy comparisons across modalities (Vision-only, Tactile-only, Fusion) and dataset sizes:
-
-```bash
 python draw.py
 ```
 
----
+`train.py` needs a CUDA GPU. It reads `data/grasp/` in the TACTO format, with 100 samples per file, and writes its logs to `logs/grasp/`.
 
-## 📊 Experimental Results
+## Credits
 
-Experiments show that **multi-modal fusion** consistently outperforms unimodal baselines. Under occlusion or poor visual conditions, tactile feedback becomes critical for reliable grasp stability estimation.
+- `train.py` and `draw.py` come from the grasp stability experiment of [TACTO](https://github.com/facebookresearch/tacto) (Facebook Research, MIT license). `robot.py` and `obj_pose_data_collection.py` extend its code to the FR3 arm, object masks, object poses and full grasp sequences.
+- The FR3 description comes from the Franka Emika ROS packages.
+- The work was done at the University of Burgundy with access to the RoboFab platform. I thank Prof. Carlos Mateo and my colleagues for their support.
 
-| Input Modality     | Accuracy |
-|--------------------|----------|
-| Vision Only        | ~75%     |
-| Tactile Only       | ~79%     |
-| Vision + Tactile   | **>90%** |
+## License
 
-These findings demonstrate the necessity of **sensor fusion** in physical interaction tasks.
-
----
-
-## 🧾 Publications and Materials
-
-- 📄 [Full Thesis PDF](https://drive.google.com/file/d/1h1Y3Q_jqvrntvjmY15lEgwCcJQauIc4q/view) 
-- 🖥️ [Thesis Defense Slides](https://drive.google.com/file/d/1SK8LHNccpnAiSW347AObS7zJ05AEb9ur/view?usp=sharing) 
-
----
-
-## 🔑 Keywords
-
-`robotic manipulation`, `grasp stability`, `visuo-tactile fusion`, `deep learning`, `object slippage detection`, `Franka Emika`, `Sawyer`, `PyBullet`, `ResNet`, `GRU`, `LSTM`, `tactile sensing`
-
----
-
-## 📜 License
-
-This work is released under the [MIT License](LICENSE).
-
----
-
-## 🙌 Acknowledgments
-
-This research was conducted at the University of Burgundy, with access to the RoboFab platform, and supervised by Prof. Carlos Mateo. I thank my peers and collaborators for their support throughout the project.
-
-
+[MIT License](LICENSE). Files from other projects keep their own licenses.
