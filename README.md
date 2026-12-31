@@ -11,8 +11,6 @@ Code from my MSc thesis, *Visuo-Tactile Perception of Object Slippage in In-Hand
 | Simulation | PyBullet with TACTO for the tactile sensors |
 | Robots | Franka Emika FR3, with the Sawyer model included |
 
-Read more in the [thesis (PDF)](https://drive.google.com/file/d/1h1Y3Q_jqvrntvjmY15lEgwCcJQauIc4q/view) and the [defense slides](https://drive.google.com/file/d/1SK8LHNccpnAiSW347AObS7zJ05AEb9ur/view?usp=sharing).
-
 ---
 
 ## Why vision and touch
